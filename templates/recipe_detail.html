@@ -2,89 +2,138 @@
 
 {% block title %}{{ recipe.title }}{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trash.css') }}">
+{% endblock %}
+
 {% block content %}
 <div class="quick-actions">
   <a class="btn btn-secondary" href="{{ url_for('recipes') }}">
     ← Back to recipes
   </a>
 
-  <form method="post" action="{{ url_for('recipe_delete', recipe_id=recipe.id) }}">
+  <form id="trash-form" method="post" action="{{ url_for('recipe_delete', recipe_id=recipe.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button type="submit" class="btn btn-danger">Move to Trash</button>
   </form>
 </div>
 
-<h1>{{ recipe.title }}</h1>
+<!-- Skeleton placeholder shown while moving recipe to trash -->
+<div id="trash-skeleton-view" class="trash-skeleton-container" hidden aria-live="polite">
+  <p class="trash-status-label">Moving "{{ recipe.title }}" to trash...</p>
+  <div class="skeleton-line skeleton-title"></div>
+  <div class="skeleton-line skeleton-short"></div>
 
-<p>
-  <span class="badge">{{ recipe.category }}</span>
+  <div class="skeleton-summary-grid">
+    <div class="skeleton-box"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-box"></div>
+  </div>
 
-  {% if recipe.is_favorite %}
-  <span class="fav">♥ Favorite</span>
+  <div class="skeleton-line skeleton-medium"></div>
+  <div class="skeleton-line"></div>
+  <div class="skeleton-line"></div>
+  <div class="skeleton-line skeleton-short"></div>
+</div>
+
+<!-- Main recipe detail view -->
+<div id="recipe-detail-content">
+  <h1>{{ recipe.title }}</h1>
+
+  <p>
+    <span class="badge">{{ recipe.category }}</span>
+
+    {% if recipe.is_favorite %}
+    <span class="fav">♥ Favorite</span>
+    {% endif %}
+  </p>
+
+  {% if recipe.description %}
+  <p>{{ recipe.description }}</p>
   {% endif %}
-</p>
 
-{% if recipe.description %}
-<p>{{ recipe.description }}</p>
-{% endif %}
+  <dl class="recipe-summary">
+    <div>
+      <dt>Preparation</dt>
+      <dd>{{ recipe.prep_minutes }} minutes</dd>
+    </div>
 
-<dl class="recipe-summary">
-  <div>
-    <dt>Preparation</dt>
-    <dd>{{ recipe.prep_minutes }} minutes</dd>
-  </div>
+    <div>
+      <dt>Cooking</dt>
+      <dd>{{ recipe.cook_minutes }} minutes</dd>
+    </div>
 
-  <div>
-    <dt>Cooking</dt>
-    <dd>{{ recipe.cook_minutes }} minutes</dd>
-  </div>
+    <div>
+      <dt>Total time</dt>
+      <dd>{{ recipe.prep_minutes + recipe.cook_minutes }} minutes</dd>
+    </div>
 
-  <div>
-    <dt>Total time</dt>
-    <dd>{{ recipe.prep_minutes + recipe.cook_minutes }} minutes</dd>
-  </div>
+    <div>
+      <dt>Servings</dt>
+      <dd>{{ recipe.servings }}</dd>
+    </div>
+  </dl>
 
-  <div>
-    <dt>Servings</dt>
-    <dd>{{ recipe.servings }}</dd>
-  </div>
-</dl>
+  <section>
+    <h2>Ingredients</h2>
 
-<section>
-  <h2>Ingredients</h2>
+    {% if ingredients %}
+    <ul class="recipe-ingredients">
+      {% for ingredient in ingredients %}
+      <li>
+        {% if ingredient.quantity is not none %}
+          {{ '%g'|format(ingredient.quantity) }}
+        {% endif %}
 
-  {% if ingredients %}
-  <ul class="recipe-ingredients">
-    {% for ingredient in ingredients %}
-    <li>
-      {% if ingredient.quantity is not none %}
-        {{ '%g'|format(ingredient.quantity) }}
-      {% endif %}
+        {% if ingredient.unit %}
+          {{ ingredient.unit }}
+        {% endif %}
 
-      {% if ingredient.unit %}
-        {{ ingredient.unit }}
-      {% endif %}
+        {{ ingredient.name }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No ingredients have been added.</p>
+    {% endif %}
+  </section>
 
-      {{ ingredient.name }}
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p>No ingredients have been added.</p>
-  {% endif %}
-</section>
+  <section>
+    <h2>Cooking instructions</h2>
 
-<section>
-  <h2>Cooking instructions</h2>
+    {% if steps %}
+    <ol class="recipe-steps">
+      {% for step in steps %}
+      <li>{{ step.instruction }}</li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p>No cooking instructions have been added.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
 
-  {% if steps %}
-  <ol class="recipe-steps">
-    {% for step in steps %}
-    <li>{{ step.instruction }}</li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p>No cooking instructions have been added.</p>
-  {% endif %}
-</section>
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("trash-form");
+    const detailContent = document.getElementById("recipe-detail-content");
+    const skeletonView = document.getElementById("trash-skeleton-view");
+
+    if (!form || !detailContent || !skeletonView) return;
+
+    form.addEventListener("submit", function () {
+      const submitBtn = form.querySelector("button[type='submit']");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Moving...";
+      }
+
+      detailContent.hidden = true;
+      skeletonView.hidden = false;
+    });
+  });
+</script>
 {% endblock %}

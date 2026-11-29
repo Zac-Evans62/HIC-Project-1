@@ -36,6 +36,8 @@
     </noscript>
   {% endif %}
 
+  <div id="offline-status-banner" hidden role="status" style="padding: 10px 14px; margin: 12px auto; max-width: 960px; border-radius: 6px; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;"></div>
+
   <main class="page">
     {% block content %}{% endblock %}
   </main>
@@ -52,6 +54,79 @@
     }, 8000);
   </script>
   {% endif %}
+  <script>
+    (function () {
+      const banner = document.getElementById("offline-status-banner");
+      const mainEl = document.querySelector("main.page");
+      if (!banner || !mainEl) return;
+
+      const cacheKey = "platewise_cache:" + window.location.pathname;
+      const queueKey = "platewise_queued_submissions";
+
+      function showBanner(text) {
+        banner.textContent = text;
+        banner.hidden = false;
+      }
+
+      function hideBanner() {
+        banner.textContent = "";
+        banner.hidden = true;
+      }
+
+      // cache rendered content when online
+      if (navigator.onLine && mainEl.innerHTML.trim()) {
+        try {
+          localStorage.setItem(cacheKey, mainEl.innerHTML);
+        } catch (e) {}
+      }
+
+      function applyOfflineState() {
+        let cached = null;
+        try {
+          cached = localStorage.getItem(cacheKey);
+        } catch (e) {}
+
+        if (cached) {
+          mainEl.innerHTML = cached;
+        }
+        showBanner("You are offline. Showing saved data.");
+      }
+
+      if (!navigator.onLine) {
+        applyOfflineState();
+      }
+
+      window.addEventListener("offline", applyOfflineState);
+
+      window.addEventListener("online", function () {
+        hideBanner();
+      });
+
+      // queue form submissions made while offline
+      document.addEventListener("submit", function (event) {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (navigator.onLine) return;
+
+        event.preventDefault();
+
+        const payload = {
+          action: form.getAttribute("action") || window.location.pathname,
+          method: (form.getAttribute("method") || "POST").toUpperCase(),
+          fields: Object.fromEntries(new FormData(form).entries()),
+          savedAt: new Date().toISOString()
+        };
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(queueKey) || "[]");
+          existing.push(payload);
+          localStorage.setItem(queueKey, JSON.stringify(existing));
+        } catch (e) {}
+
+        showBanner("Will submit when you are back online.");
+      });
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
