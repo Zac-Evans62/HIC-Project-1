@@ -11,3 +11,26 @@
 .trash-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; padding-top: .75rem; }
 .trash-actions form { margin: 0; }
 .trash-note { font-size: .85rem; }
+
+.trash-skeleton {
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: trash-shimmer 1.2s infinite ease-in-out;
+  border-radius: 8px;
+  min-height: 110px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.trash-skeleton * {
+  visibility: hidden;
+}
+
+@keyframes trash-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
